@@ -20,7 +20,7 @@ class BayesianConfig:
     def __post_init__(self):
         if not 4<=self.initial<=self.budget or self.pool<16 or self.max_training<4:
             raise ValueError("invalid Bayesian budget, initial, pool or training size")
-        if self.acquisition not in ('auto','ehvi','parego'):
+        if self.acquisition not in ('auto','ehvi','parego','mc-ehvi'):
             raise ValueError('unknown Bayesian acquisition')
 
 def integrated_cdf(bound,mean,std):
@@ -96,6 +96,43 @@ def probability_feasible(mean,std):
     z=np.divide(mean,std,out=np.zeros_like(mean),where=std>0)
     p=np.fromiter((.5*erfc(float(v)/sqrt(2)) for v in z.flat),float,count=z.size).reshape(z.shape)
     return np.where(std>0,p,(mean<=0).astype(float))
+
+def mc_ehvi(mean,std,front,reference,rng,samples=256):
+    """Truncated-domain expected hypervolume improvement by integration.
+
+    Integrate independent Gaussian attainment probabilities over an
+    undominated bounded region sampled uniformly. Lower bound includes
+    four posterior standard deviations; the lower tail is not integrated.
+    Common random samples compare candidates fairly within one acquisition.
+    Returns relative scores (common box volume omitted).
+    """
+    from .science import latin_hypercube
+    ref=np.asarray(reference,float)
+    if mean.ndim!=2 or mean.shape!=std.shape or ref.shape!=(mean.shape[1],):
+        raise ValueError("invalid MC acquisition shape")
+    lower=np.minimum(np.min(mean-4*std,axis=0),
+                     np.min(front,axis=0) if len(front) else ref)
+    lower=np.minimum(lower,ref-1e-12)
+    z=lower+(ref-lower)*latin_hypercube(samples,len(ref),int(rng.integers(2**32)))
+    covered=np.zeros(samples,bool)
+    for row in front: covered|=np.all(row<=z,axis=1)
+    z=z[~covered]
+    if not len(z): return np.zeros(len(mean))
+    score=np.empty(len(mean))
+    # Stable normal CDF approximation; absolute error < 8e-8.
+    def cdf(t):
+        a=np.abs(t)
+        k=1/(1+.2316419*a)
+        p=np.exp(-.5*a*a)/np.sqrt(2*np.pi)*k*(.319381530+k*(-.356563782+k*(1.781477937+k*(-1.821255978+k*1.330274429))))
+        return np.where(t>=0,1-p,p)
+    for i in range(0,len(mean),32):
+        mu=mean[i:i+32,None,:];sd=std[i:i+32,None,:]
+        delta=z[None,:,:]-mu
+        with np.errstate(over="ignore"):
+            t=np.divide(delta,sd,out=np.zeros_like(delta),where=sd>0)
+            p=np.where(sd>0,cdf(t),delta>=0)
+        score[i:i+32]=np.mean(np.prod(np.clip(p,0,1),axis=2),axis=1)
+    return score
 
 def scalarize(values,weights,ideal):
     delta=(values-ideal)*weights
@@ -183,6 +220,12 @@ def bayesian_optimize(problem,cfg=BayesianConfig(),*,reference=None,checkpoint=N
             pf=np.ones(len(pool))
         if constrained and not feasible.any():
             score=integrated_cdf(cm.min(),mu_g,std_g)+.05*pf
+        elif mode=="mc-ehvi":
+            models=[GaussianProcess().fit(x[train],values[train,j]) for j in range(problem.n_objectives)]
+            preds=[m.predict(pool) for m in models]
+            mu,std=(np.column_stack([p[i] for p in preds]) for i in range(2))
+            rr=ref/scale if ref is not None else values[feasible].max(axis=0)+.1
+            score=mc_ehvi(mu,std,values[idx],rr,rng)*pf
         elif mode=="ehvi":
             models=[GaussianProcess().fit(x[train],values[train,j]) for j in range(2)]
             preds=[m.predict(pool) for m in models]

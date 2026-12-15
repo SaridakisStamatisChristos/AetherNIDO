@@ -12,6 +12,8 @@ dependencies = ["numpy>=1.26,<3"]
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
 compare = ["pymoo==0.6.1.5", "numpy==1.26.4", "scipy==1.13.1"]
+advanced = ["pymoo==0.6.1.5", "deap==1.4.3", "pygmo==2.19.8", "ioh==0.3.22", "numpy==1.26.4", "scipy==1.13.1"]
+botorch = ["botorch==0.13.0"]
 
 [project.scripts]
 nido = "nido.cli:main"
