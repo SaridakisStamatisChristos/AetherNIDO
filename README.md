@@ -30,6 +30,26 @@ The public simulator adapter accepts a trusted deterministic mapping-returning c
 
 The RC and cantilever examples use closed-form idealized equations in SI units, not validated finite-element, fabrication, or certification workflows. See docs/integration.md for the callback contract.
 
+## Historical Pareto archive
+
+Set Config(archive=True) or pass --archive to retain the exact constraint-nondominated set of distinct evaluated designs, including candidates discarded by population selection. Two-objective filtering uses sorted sweeps; higher-dimensional filtering uses bounded-memory pairwise comparisons. The archive is checkpointed and restored. It is intentionally not size-capped and can grow with the evaluation budget. By default the returned front remains population-only.
+
+## Sequential Bayesian optimization
+
+    from nido import BayesianConfig, bayesian_optimize
+    from nido.problems import zdt1
+    r = bayesian_optimize(zdt1(4), BayesianConfig(budget=40, initial=12),
+                          reference=[1.1, 10.1])
+
+Native independent Gaussian processes fit RBF length scales and noise levels by finite-grid marginal likelihood maximization. Exact two-objective expected hypervolume improvement (EHVI) scores a finite candidate pool. It is sequential, unconstrained, and supports mixed objective directions via transformation. The reference point is in original objective directions and must be fixed in advance. This is not joint qEHVI, constrained Bayesian optimization, or a many-objective Bayesian solver. GP training uses at most the configured number of distinct evaluated designs, while the acquisition front uses all observations. Bayesian runs are not checkpointed yet.
+
+## External baseline
+
+    python -m pip install -e '.[compare]'
+    python benchmarks/external.py > external.json
+
+A pinned pymoo NSGA-II baseline runs against native NSGA-II on identical ZDT1/ZDT2 objectives, equal population and exact counted evaluation budgets, identical seed values (not identical RNG streams), and final feasible population fronts. The external baseline uses its own implementation and configured operator settings. Results are descriptive, not a superiority gate.
+
 ## Evidence
 
     python benchmarks/run.py --seeds 5 > benchmark.json

@@ -58,6 +58,7 @@ class Config:
     eta_m: float = 20.
     differential_weight: float = .5
     workers: int = 1
+    archive: bool = False
 
     def __post_init__(self):
         if self.population < 4 or self.generations < 0 or self.workers < 1:
@@ -235,14 +236,18 @@ def _identity(p, cfg):
     settings = asdict(cfg)
     settings.pop("generations")
     settings.pop("workers")
+    if not settings["archive"]:
+        settings.pop("archive")
     return dict(name=p.name, revision=p.revision, lower=p.lower.tolist(),
                 upper=p.upper.tolist(), directions=list(p.directions), config=settings)
 
-def _save(path, identity, gen, x, f, cv, rng):
+def _save(path, identity, gen, x, f, cv, rng, archive=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = dict(schema=1, identity=identity, generation=gen, x=x.tolist(),
                 f=f.tolist(), cv=cv.tolist(), rng=rng.bit_generator.state)
+    if archive is not None:
+        data["archive"] = [a.tolist() for a in archive]
     fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".nido-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as out:
@@ -263,8 +268,13 @@ def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resum
     rng = np.random.default_rng(cfg.seed)
     identity = _identity(problem, cfg)
     width = problem.upper - problem.lower
+    from .archive import ParetoArchive
+    archive = ParetoArchive() if cfg.archive else None
     def assess(z):
-        return evaluate(problem, problem.lower + z * width, cfg.workers)
+        ff, vv = evaluate(problem, problem.lower + z * width, cfg.workers)
+        if archive is not None:
+            archive.add(z, ff, vv)
+        return ff, vv
     if resume:
         if checkpoint is None:
             raise ValueError("resume requires checkpoint")
@@ -280,13 +290,28 @@ def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resum
             or not all(np.isfinite(a).all() for a in (x, f, cv))
             or np.any((x < 0) | (x > 1)) or np.any(cv < 0)):
             raise ValueError("invalid checkpoint")
+        if archive is not None:
+            try:
+                ax, af, av = (np.asarray(a,float) for a in data["archive"])
+                if (ax.ndim != 2 or ax.shape[1] != len(width) or not len(ax)
+                    or af.shape != (len(ax),problem.n_objectives)
+                    or av.shape != (len(ax),)
+                    or len(ax)>cfg.population*(gen+1)
+                    or not all(np.isfinite(a).all() for a in (ax,af,av))
+                    or np.any((ax<0)|(ax>1)) or np.any(av<0)):
+                    raise ValueError("invalid archive")
+                archive.add(ax,af,av)
+                if len(archive.data[0]) != len(ax):
+                    raise ValueError("checkpoint archive is not nondominated")
+            except (KeyError, TypeError) as exc:
+                raise ValueError("missing checkpoint archive") from exc
         rng.bit_generator.state = data["rng"]
     else:
         gen = 0
         x = rng.random((cfg.population, len(width)))
         f, cv = assess(x)
         if checkpoint is not None:
-            _save(checkpoint, identity, gen, x, f, cv, rng)
+            _save(checkpoint, identity, gen, x, f, cv, rng, archive.data if archive is not None else None)
     if cfg.algorithm in ("nsga3", "moead"):
         from .advanced import reference_directions, nsga3_survival, moead_step
         directions = reference_directions(problem.n_objectives, cfg.population)
@@ -303,8 +328,12 @@ def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resum
             else:
                 x, f, cv = survival(*combined, cfg.population)
         if checkpoint is not None:
-            _save(checkpoint, identity, gen, x, f, cv, rng)
-    _, fronts = ranks_and_fronts(f, cv)
-    idx = fronts[0]
+            _save(checkpoint, identity, gen, x, f, cv, rng, archive.data if archive is not None else None)
+    if archive is not None:
+        x, f, cv = archive.data
+        idx = np.arange(len(x))
+    else:
+        _, fronts = ranks_and_fronts(f, cv)
+        idx = fronts[0]
     return Result(problem.lower + x[idx] * width, f[idx] * problem.directions,
                   cv[idx], cfg.population * (gen + 1), gen)

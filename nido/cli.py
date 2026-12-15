@@ -10,13 +10,14 @@ def main():
     parser.add_argument("--algorithm", choices=["nsga2","de","random","nsga3","moead","surrogate"], default="nsga2")
     for name, default in [("dim",8),("population",100),("generations",100),("seed",42),("workers",1)]:
         parser.add_argument("--"+name, type=int, default=default)
+    parser.add_argument("--archive", action="store_true", help="return all evaluated nondominated designs")
     parser.add_argument("--checkpoint")
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     fixed = {"rc":rc_lowpass,"cantilever":cantilever}
     p = fixed[args.problem]() if args.problem in fixed else dict(zdt1=zdt1,zdt2=zdt2,dtlz2=dtlz2,sphere=shifted_sphere,truss=truss_toy)[args.problem](args.dim)
     cfg = Config(population=args.population,generations=args.generations,seed=args.seed,
-                 workers=args.workers,algorithm=args.algorithm)
+                 workers=args.workers,algorithm=args.algorithm,archive=args.archive)
     r = optimize(p,cfg,checkpoint=args.checkpoint,resume=args.resume)
     print(json.dumps(dict(problem=p.name,algorithm=cfg.algorithm,evaluations=r.evaluations,
                           generation=r.generation,x=r.x.tolist(),f=r.f.tolist(),
