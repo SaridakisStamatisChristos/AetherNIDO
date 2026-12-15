@@ -27,6 +27,7 @@ class Problem:
     # Change revision whenever callback semantics change; part of checkpoint identity.
     revision: str = "1"
     joint: Callable[[Array], tuple[Array, Array]] | None = None
+    batch: Callable[[Array], tuple[Array, Array]] | None = None
 
     def __post_init__(self):
         lo, hi = np.array(self.lower, float, copy=True), np.array(self.upper, float, copy=True)
@@ -102,6 +103,18 @@ def evaluate(problem, x, workers=1, *, return_margin=False):
         if not np.isfinite(cv):
             raise ValueError("constraint violation overflow")
         return f * problem.directions, cv, float(g.max()) if len(g) else -1.
+    if problem.batch is not None:
+        if workers != 1:
+            raise ValueError('batch callbacks own their parallelism; workers must be 1')
+        f,g = (np.asarray(a,float) for a in problem.batch(np.array(x,copy=True)))
+        if f.shape != (len(x),problem.n_objectives) or g.ndim != 2 or g.shape[0] != len(x) or not np.isfinite(f).all() or not np.isfinite(g).all():
+            raise ValueError('invalid batch objective or constraint arrays')
+        cv = np.maximum(g,0).sum(axis=1)
+        if not np.isfinite(cv).all():
+            raise ValueError('constraint violation overflow')
+        margin = g.max(axis=1) if g.shape[1] else np.full(len(x),-1.)
+        result = (f*problem.directions,cv)
+        return (*result,margin) if return_margin else result
     if workers == 1:
         records = list(map(one, x))
     else:
