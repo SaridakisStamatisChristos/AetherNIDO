@@ -46,7 +46,7 @@ not transferred to the final candidate without fresh CI.
 | R2 | Pinned pymoo/DEAP/pagmo/BoTorch comparisons |
 | R3 | Paired sign tests with Holm correction; limited five-seed power |
 | R4 | Frozen objective-quality regression floors, timing recorded but not gated |
-| R5 | Build/install/test release-candidate distributions; release promotion separate |
+| R5 | Build/install/test release-candidate distributions and manually gated GitHub release; promotion separate |
 
 Limitations: the suite is representative, not exhaustive; GPU and real remote
 Grid deployment need user hardware and credentials; numerical rank kernel

@@ -94,3 +94,7 @@ The optional C++ rank library is built locally on Linux, macOS or Windows and us
 - Persistent external Pareto archive, experiment registry, and richer constraint scaling.
 
 Version 1.0rc1 is a release candidate, not an industrial certification. Promotion requires fresh CI evidence.
+
+## License and release
+
+Apache-2.0. The optional third-party packages are installed separately and retain their own licenses. The release workflow is manually dispatched on main after the exact commit has passed qualification; it publishes built wheel and source distribution as a version-matched GitHub release. The current version is a prerelease.

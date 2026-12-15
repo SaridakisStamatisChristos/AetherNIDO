@@ -1,11 +1,13 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "aethernido"
 version = "1.0.0rc1"
-description = "Reproducible multiobjective inverse design"
+description = "Reproducible scientific inverse design"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26,<3"]
 
