@@ -25,10 +25,9 @@ def test_uf_front():
     for p,y in [(uf1(8),np.sin(phase)),(uf2(8),(.3*x*x*np.cos(24*np.pi*x+4*j*np.pi/8)+.6*x)*np.where(j%2,np.cos(phase),np.sin(phase)))]:
         np.testing.assert_allclose(p.objective(np.r_[x,y]),[x,1-np.sqrt(x)])
 
-def test_wfg_bbob():
-    need("pymoo");need("ioh")
+def test_wfg():
+    need("pymoo")
     p=wfg(1);assert p.objective((p.lower+p.upper)/2).shape==(2,)
-    f,lo,hi=bbob(1);assert np.isfinite(f((lo+hi)/2))
 
 def test_mc_many_objective():
     p=dtlz2(5,3);c=BayesianConfig(budget=14,initial=6,pool=32,acquisition="mc-ehvi")

@@ -186,3 +186,18 @@ jobs:
         with:
           name: distribution
           path: dist/
+
+  bbob-qualification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[bbob]'
+      - run: python benchmarks/bbob.py > bbob.json
+      - run: python benchmarks/broad_summary.py bbob.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bbob-qualification
+          path: bbob.json

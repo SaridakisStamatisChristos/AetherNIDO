@@ -285,7 +285,7 @@ def _save(path, identity, gen, x, f, cv, rng, archive=None):
         if os.path.exists(temp):
             os.unlink(temp)
 
-def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resume=False):
+def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resume=False, observer=None):
     """Budget = population * (generations + 1); return best constraint-nondominated front.
 
     Checkpoints store normalized population, internal minimization values and RNG.
@@ -338,6 +338,12 @@ def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resum
         f, cv = assess(x)
         if checkpoint is not None:
             _save(checkpoint, identity, gen, x, f, cv, rng, archive.data if archive is not None else None)
+    def observe():
+        if observer is not None:
+            observer(dict(generation=gen,evaluations=cfg.population*(gen+1),feasible=int(np.sum(cv==0)),
+                          best_violation=float(np.min(cv)),diversity=float(np.mean(np.std(x,axis=0))),
+                          objective_min=np.min(f[cv==0]*problem.directions,axis=0).tolist() if np.any(cv==0) else None))
+    observe()
     if cfg.algorithm in ("nsga3", "moead"):
         from .advanced import reference_directions, nsga3_survival, moead_step
         directions = reference_directions(problem.n_objectives, cfg.population)
@@ -355,6 +361,7 @@ def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resum
                 x, f, cv = survival(*combined, cfg.population)
         if checkpoint is not None:
             _save(checkpoint, identity, gen, x, f, cv, rng, archive.data if archive is not None else None)
+        observe()
     if archive is not None:
         x, f, cv = archive.data
         idx = np.arange(len(x))

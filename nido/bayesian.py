@@ -138,7 +138,7 @@ def scalarize(values,weights,ideal):
     delta=(values-ideal)*weights
     return np.max(delta,axis=1)+.05*np.sum(delta,axis=1)
 
-def bayesian_optimize(problem,cfg=BayesianConfig(),*,reference=None,checkpoint=None,resume=False):
+def bayesian_optimize(problem,cfg=BayesianConfig(),*,reference=None,checkpoint=None,resume=False,observer=None):
     """Sequential exact-budget EHVI (two objectives) or ParEGO-style scalar EI.
 
     Constraints use a GP on the maximum signed residual. Feasibility probability
@@ -195,6 +195,11 @@ def bayesian_optimize(problem,cfg=BayesianConfig(),*,reference=None,checkpoint=N
         x=np.column_stack([(rng.permutation(cfg.initial)+rng.random(cfg.initial))/cfg.initial for _ in range(dim)])
         f,cv,margin=assess(x)
         save()
+    def observe():
+        if observer is not None:
+            observer(dict(evaluations=len(x),feasible=int(np.sum(cv==0)),best_violation=float(np.min(cv)),
+                          objective_min=np.min(f[cv==0]*problem.directions,axis=0).tolist() if np.any(cv==0) else None))
+    observe()
     for _ in range(len(x),cfg.budget):
         scale=np.maximum(np.max(np.abs(f),axis=0),1e-300)
         if ref is not None:
@@ -248,6 +253,7 @@ def bayesian_optimize(problem,cfg=BayesianConfig(),*,reference=None,checkpoint=N
         cv=np.concatenate((cv,cy))
         margin=np.concatenate((margin,gy))
         save()
+        observe()
     idx=nondominated_indices(f,cv)
     return Result(problem.lower+x[idx]*width,f[idx]*problem.directions,
                   cv[idx],len(x),len(x)-cfg.initial)

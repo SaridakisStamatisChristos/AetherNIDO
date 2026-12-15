@@ -16,3 +16,7 @@ from .science import latin_hypercube, sensitivity, identify, multifidelity, cros
 __all__ += ["latin_hypercube", "sensitivity", "identify", "multifidelity", "cross_validate_gp"]
 from .external import external_optimize
 __all__.append("external_optimize")
+from .combinatorial import PermutationProblem, optimize_permutation
+from .hybrid import auto_optimize
+from .experiment import active_learning, predictive_uncertainty
+__all__ += ["PermutationProblem","optimize_permutation","auto_optimize","active_learning","predictive_uncertainty"]
