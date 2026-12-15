@@ -14,7 +14,7 @@ not transferred to the final candidate without fresh CI.
 | K5 | Truncated MC-EHVI candidate and ParEGO comparison; no superiority claim |
 | L1 | C++ exact multidimensional rank kernel, O(N) space; oracle tests |
 | L2 | Native 2D Fenwick rank sweep; oracle tests |
-| L3 | Vectorized offspring generation; portable native kernel compilation |
+| L3 | Vectorized offspring, explicit x86-64 SSE2 comparisons, optional bounded parallel ranking |
 | L4 | Threaded and batch callbacks; no guaranteed multicore speedup |
 | L5 | Optional CuPy GPU array bridge; hardware qualification outstanding |
 | M1 | Dimension/budget-aware router |
@@ -50,8 +50,8 @@ not transferred to the final candidate without fresh CI.
 
 Limitations: the suite is representative, not exhaustive; GPU and real remote
 Grid deployment need user hardware and credentials; numerical rank kernel
-uses portable optimized C++, not an explicitly hand-coded SIMD ISA or
-OpenMP implementation. Hybrid and scalar algorithm variants are not claimed
+uses explicit SSE2 on x86-64 and portable scalar fallback; parallel ranking
+uses standard C++ threads, with a 64 MiB predecessor-bitset bound. Hybrid and scalar algorithm variants are not claimed
 as exact reproduction of every original paper or best-in-class. The UI is
 local and limited to trusted built-ins and restricted mathematical expressions,
 not a CAD or arbitrary-code environment. Scientific examples are models, not

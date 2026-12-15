@@ -24,7 +24,11 @@ def uf2(dim=30):
 def wfg(index=1,dim=8,objectives=2):
     from pymoo.problems import get_problem
     if not 1<=index<=9:raise ValueError("WFG index 1..9")
-    p=get_problem(f"wfg{index}",n_var=dim,n_obj=objectives,k=2*(objectives-1))
+    if objectives<2:raise ValueError("WFG requires >=2 objectives")
+    step=objectives-1
+    k=max(2,(4+step-1)//step)*step
+    if dim<=k or (index in (2,3) and (dim-k)%2):raise ValueError("invalid WFG position/distance dimensions")
+    p=get_problem(f"wfg{index}",n_var=dim,n_obj=objectives,k=k)
     return Problem(f"wfg{index}",p.xl,p.xu,lambda x:np.asarray(p.evaluate(x)),objectives)
 
 def bbob(index,instance=1,dim=5):

@@ -7,6 +7,6 @@ target=root/"nido"/("_rank.dll" if os.name=="nt" else "_rank.dylib" if platform.
 if os.name=="nt":
     cmd=["cl","/nologo","/O2","/std:c++17","/EHsc","/LD",str(src),"/link","/OUT:"+str(target)]
 else:
-    cmd=[os.environ.get("CXX","c++"),"-O3","-std=c++17","-fPIC","-dynamiclib" if platform.system()=="Darwin" else "-shared",str(src),"-o",str(target)]
+    cmd=[os.environ.get("CXX","c++"),"-O3","-std=c++17","-fPIC","-pthread","-dynamiclib" if platform.system()=="Darwin" else "-shared",str(src),"-o",str(target)]
 subprocess.run(cmd,cwd=root,check=True)
 print(target)

@@ -84,7 +84,7 @@ Open http://127.0.0.1:8765 locally. Select a built-in model or define a restrict
     python benchmarks/broad.py > broad.json
     python benchmarks/broad_summary.py broad.json
 
-The optional C++ rank library is built locally on Linux, macOS or Windows and used for many-objective sorting. CuPy batch bridge requires caller-provided GPU hardware and simulator. Use a separate environment for the bbob extra (NumPy 2.2.6) and botorch extra. No universal speed or quality dominance is claimed. See docs/CAMPAIGNS_K_R.md for 40 gates and explicit limitations.
+The optional C++ rank library is built locally on Linux, macOS or Windows and used for many-objective sorting. It uses explicit SSE2 comparisons on x86-64 and a scalar fallback on other architectures. Set NIDO_NATIVE_THREADS=4 to enable bounded parallel predecessor construction; single-threaded linear-space ranking remains the default. The native rank benchmark records timings for all variants. CuPy batch bridge requires caller-provided GPU hardware and simulator. Use a separate environment for the bbob extra (NumPy 2.2.6) and botorch extra. No universal speed or quality dominance is claimed. See docs/CAMPAIGNS_K_R.md for 40 gates and explicit limitations.
 
 ## Remaining research directions
 

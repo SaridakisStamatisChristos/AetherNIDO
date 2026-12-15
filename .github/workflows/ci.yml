@@ -102,6 +102,11 @@ jobs:
       - run: python -m pytest -q tests/test_native_science.py
         env:
           NIDO_REQUIRE_NATIVE: "1"
+      - run: python benchmarks/native_rank.py > native-rank.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-rank-${{ matrix.os }}
+          path: native-rank.json
 
   ecosystem:
     runs-on: ubuntu-latest
