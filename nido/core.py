@@ -26,6 +26,7 @@ class Problem:
     directions: tuple[int, ...] = ()
     # Change revision whenever callback semantics change; part of checkpoint identity.
     revision: str = "1"
+    joint: Callable[[Array], tuple[Array, Array]] | None = None
 
     def __post_init__(self):
         lo, hi = np.array(self.lower, float, copy=True), np.array(self.upper, float, copy=True)
@@ -85,10 +86,15 @@ class Result:
 
 def evaluate(problem, x, workers=1):
     def one(row):
-        f = np.asarray(problem.objective(row.copy()), float)
+        if problem.joint is not None:
+            raw_f, raw_g = problem.joint(row.copy())
+        else:
+            raw_f = problem.objective(row.copy())
+            raw_g = problem.constraints(row.copy()) if problem.constraints else []
+        f = np.asarray(raw_f, float)
         if f.shape != (problem.n_objectives,) or not np.isfinite(f).all():
             raise ValueError("objective must return finite vector of declared length")
-        g = np.asarray(problem.constraints(row.copy()) if problem.constraints else [], float)
+        g = np.asarray(raw_g, float)
         if g.ndim != 1 or not np.isfinite(g).all():
             raise ValueError("constraints must return finite vector")
         cv = float(np.maximum(g, 0).sum())

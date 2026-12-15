@@ -5,6 +5,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
 jobs:
   test:
     strategy:
@@ -29,6 +33,7 @@ jobs:
           python-version: '3.13'
       - run: python -m pip install -e .
       - run: python benchmarks/run.py --seeds 5 > benchmark.json
+      - run: python benchmarks/summarize.py benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: equal-budget-benchmark

@@ -21,11 +21,20 @@ Native NSGA-II uses rank/crowding tournaments, bounded SBX and polynomial mutati
 
 `nsga3` implements reference-direction niching with ideal/extreme-point normalization and a nadir fallback. `moead` is a constrained generational decomposition variant with Tchebycheff scalarization and neighborhood replacement; its ideal point is recomputed per generation rather than maintained as an unbounded historical state. `surrogate` uses a local Gaussian-process-style RBF regression over the current population with randomized scalarization, lower confidence bounds, and a distance penalty for batch diversity. It is an approximate fixed-kernel surrogate-assisted method, not full hyperparameter-trained Bayesian optimization or EHVI. All methods use the same evaluation accounting and checkpoint contract. Reference directions use a deterministic simplex lattice with a capped enumeration and a deterministic Dirichlet fallback for high dimensions.
 
+## Simulator integration
+
+The public simulator adapter accepts a trusted deterministic mapping-returning callable and evaluates objectives and constraint residuals in one simulation call. It supports explicit ordered metric names, mixed objective directions and a caller-supplied revision. It is a reusable bridge for other Aether scientific packages, not a claim that those repositories have been modified.
+
+    nido --problem rc --algorithm nsga2
+    nido --problem cantilever --algorithm nsga3
+
+The RC and cantilever examples use closed-form idealized equations in SI units, not validated finite-element, fabrication, or certification workflows. See docs/integration.md for the callback contract.
+
 ## Evidence
 
     python benchmarks/run.py --seeds 5 > benchmark.json
 
-This compares equal evaluation budgets on ZDT1/ZDT2 and reports per-seed runtime, HV and IGD. No claim of superiority or global optimality. DTLZ2, shifted Rastrigin/sphere, and a toy truss model are included. The engineering example is not validated for real-world structural design.
+This compares equal evaluation budgets on ZDT1/ZDT2/DTLZ2 and reports per-seed runtime, 2D HV and IGD. DTLZ2 uses a seeded unit-sphere reference sample and reports IGD only. Use python benchmarks/summarize.py benchmark.json for a grouped summary. No claim of superiority or global optimality. DTLZ2, shifted Rastrigin/sphere, and a toy truss model are included. The engineering example is not validated for real-world structural design.
 
 ## Roadmap
 
