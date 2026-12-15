@@ -85,7 +85,7 @@ class Result:
     def feasible(self):
         return self.violation == 0
 
-def evaluate(problem, x, workers=1):
+def evaluate(problem, x, workers=1, *, return_margin=False):
     def one(row):
         if problem.joint is not None:
             raw_f, raw_g = problem.joint(row.copy())
@@ -101,13 +101,14 @@ def evaluate(problem, x, workers=1):
         cv = float(np.maximum(g, 0).sum())
         if not np.isfinite(cv):
             raise ValueError("constraint violation overflow")
-        return f * problem.directions, cv
+        return f * problem.directions, cv, float(g.max()) if len(g) else -1.
     if workers == 1:
         records = list(map(one, x))
     else:
         with ThreadPoolExecutor(max_workers=workers) as pool:
             records = list(pool.map(one, x))
-    return np.stack([r[0] for r in records]), np.array([r[1] for r in records])
+    result = (np.stack([r[0] for r in records]), np.array([r[1] for r in records]))
+    return (*result, np.array([r[2] for r in records])) if return_margin else result
 
 def _quadratic_ranks(f, cv):
     """Reference Deb constraint dominance, O(N^2 M) time and O(N^2) memory."""

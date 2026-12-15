@@ -68,3 +68,18 @@ jobs:
         with:
           name: bayesian-low-budget
           path: bayesian.json
+
+  expanded-qualification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .
+      - run: python benchmarks/expanded.py > expanded.json
+      - run: python benchmarks/summarize.py expanded.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-qualification
+          path: expanded.json
