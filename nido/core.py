@@ -342,7 +342,7 @@ def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resum
         if observer is not None:
             observer(dict(generation=gen,evaluations=cfg.population*(gen+1),feasible=int(np.sum(cv==0)),
                           best_violation=float(np.min(cv)),diversity=float(np.mean(np.std(x,axis=0))),
-                          objective_min=np.min(f[cv==0]*problem.directions,axis=0).tolist() if np.any(cv==0) else None))
+                          best_objectives=(np.min(f[cv==0],axis=0)*problem.directions).tolist() if np.any(cv==0) else None))
     observe()
     if cfg.algorithm in ("nsga3", "moead"):
         from .advanced import reference_directions, nsga3_survival, moead_step

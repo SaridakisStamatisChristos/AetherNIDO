@@ -1,0 +1,8 @@
+include README.md
+include ecosystem-lock.json
+recursive-include native *.cpp
+recursive-include scripts *.py
+recursive-include docs *.md
+recursive-include benchmarks *.py
+recursive-include archive *.py
+recursive-include tests *.py

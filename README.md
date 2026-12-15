@@ -1,6 +1,6 @@
 # AetherNIDO
 
-Neutral Inverse Design Orchestrator — native, offline, continuous multiobjective inverse design.
+Neutral Inverse Design Orchestrator — offline CPU-first scientific inverse design, scalar and multiobjective optimization.
 
 The recovered historical prototype is preserved in archive/. The modern implementation is independent of it and does not use pickle, an LLM, or a cloud service.
 
@@ -60,11 +60,37 @@ A pinned pymoo 0.6.1.5 baseline (NumPy 1.26.4 and SciPy 1.13.1 in the comparison
 
 This compares equal evaluation budgets on ZDT1/ZDT2/DTLZ2 and reports per-seed runtime, 2D HV and IGD. DTLZ2 uses a seeded unit-sphere reference sample and reports IGD only. Use python benchmarks/summarize.py benchmark.json for a grouped summary. No claim of superiority or global optimality. DTLZ2, shifted Rastrigin/sphere, and a toy truss model are included. The engineering example is not validated for real-world structural design.
 
-## Roadmap
+## Expanded scientific workstation (1.0 release candidate)
+
+    nido-workstation --port 8765 --registry runs/workstation.json
+
+Open http://127.0.0.1:8765 locally. Select a built-in model or define a restricted numeric JSON mathematical problem; compare runs, monitor evaluation progress/convergence, export JSON, and recover the last 12 experiments across restarts. No remote hosting, arbitrary code execution, or cloud requirement.
+
+### Expanded Python APIs
+
+- ScalarConfig / scalar_optimize: bounded CMA-ES, PSO, JADE/SHADE/L-SHADE-style solvers.
+- external_optimize: optional MO-CMA-ES (DEAP), SMS-EMOA/RVEA (pymoo), pagmo NSGA-II. Unconstrained, exact counted budgets.
+- BayesianConfig acquisition='mc-ehvi': truncated Monte Carlo integration of independent-normal attainment probability for many objectives. ParEGO remains the default.
+- PortfolioConfig / optimize_portfolio / auto_optimize: budget-aware routing, UCB adaptive operator selection and a shared-history GP arm.
+- Variable / MixedProblem / optimize_mixed: real, integer, binary, categorical variables; equality residuals; robust_problem for finite scenario sets.
+- PermutationProblem / optimize_permutation: permutation-native crossover and mutation.
+- latin_hypercube, sensitivity, identify, multifidelity, cross_validate_gp, active_learning, predictive_uncertainty: experiment design, calibration and surrogate workflows.
+- nido.ecosystem: actual pinned API adapters for six scientific packages and AetherGrid approved grid search. Install each upstream in a compatible environment; see ecosystem-lock.json.
+
+### Optional acceleration and qualification
+
+    python scripts/build_native.py
+    python -m pip install -e '.[advanced]'
+    python benchmarks/broad.py > broad.json
+    python benchmarks/broad_summary.py broad.json
+
+The optional C++ rank library is built locally on Linux, macOS or Windows and used for many-objective sorting. CuPy batch bridge requires caller-provided GPU hardware and simulator. Use a separate environment for the bbob extra (NumPy 2.2.6) and botorch extra. No universal speed or quality dominance is claimed. See docs/CAMPAIGNS_K_R.md for 40 gates and explicit limitations.
+
+## Remaining research directions
 
 - Expanded many-objective benchmarks, baseline comparisons and tuned acquisition policies.
 - Validated domain adapters and multi-fidelity evaluation.
 - Scalable sorting, external-library differential testing, and performance qualification.
 - Persistent external Pareto archive, experiment registry, and richer constraint scaling.
 
-Version 0.1 is a research foundation, not a qualified industrial product.
+Version 1.0rc1 is a release candidate, not an industrial certification. Promotion requires fresh CI evidence.

@@ -198,7 +198,7 @@ def bayesian_optimize(problem,cfg=BayesianConfig(),*,reference=None,checkpoint=N
     def observe():
         if observer is not None:
             observer(dict(evaluations=len(x),feasible=int(np.sum(cv==0)),best_violation=float(np.min(cv)),
-                          objective_min=np.min(f[cv==0]*problem.directions,axis=0).tolist() if np.any(cv==0) else None))
+                          best_objectives=(np.min(f[cv==0],axis=0)*problem.directions).tolist() if np.any(cv==0) else None))
     observe()
     for _ in range(len(x),cfg.budget):
         scale=np.maximum(np.max(np.abs(f),axis=0),1e-300)
