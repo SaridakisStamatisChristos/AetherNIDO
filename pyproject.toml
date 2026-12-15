@@ -15,6 +15,7 @@ compare = ["pymoo==0.6.1.5", "numpy==1.26.4", "scipy==1.13.1"]
 
 [project.scripts]
 nido = "nido.cli:main"
+nido-workstation = "nido.workstation:main"
 
 [tool.setuptools.packages.find]
 include = ["nido*"]

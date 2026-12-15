@@ -101,3 +101,38 @@ jobs:
       - run: python -m pytest -q tests/test_native_science.py
         env:
           NIDO_REQUIRE_NATIVE: "1"
+
+  ecosystem:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: AetherPhysics
+            ref: 3ac14cc5b1dd94069decc11cd09e8453ea64258e
+          - repo: AetherCircuit
+            ref: 5203515270c3a420449eaec01aa2794af9bcaf9d
+          - repo: AetherOptics
+            ref: a22030bf51ca1b796a62bd046aee7dfad9af64b8
+          - repo: AetherMaterials
+            ref: 923e30f8fdee2adc2e9a9a0c63c12d5412263baf
+          - repo: AetherFluid
+            ref: 6b664bbeb8853bd7731c6e102abdfa12f8a7ee73
+          - repo: AetherControl
+            ref: 0c4dad1f0321dc66ca180eb4b1be0f4ad12cf086
+          - repo: AetherGrid
+            ref: 1792baf051a4b89ab89f2f258d396238a88dde3c
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: SaridakisStamatisChristos/${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: upstream
+      - run: python -m pip install -e '.[test]' ./upstream
+      - run: python -m pytest -q tests/test_ecosystem.py -k ${{ matrix.repo }}
+        env:
+          NIDO_REQUIRE_ECOSYSTEM: "1"
