@@ -12,3 +12,5 @@ from .scalar import ScalarConfig, scalar_optimize
 __all__ += ["Variable", "MixedProblem", "optimize_mixed", "robust_problem",
             "PortfolioConfig", "PortfolioResult", "optimize_portfolio",
             "ScalarConfig", "scalar_optimize"]
+from .science import latin_hypercube, sensitivity, identify, multifidelity, cross_validate_gp
+__all__ += ["latin_hypercube", "sensitivity", "identify", "multifidelity", "cross_validate_gp"]

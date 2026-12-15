@@ -149,7 +149,9 @@ def _quadratic_ranks(f, cv):
 def ranks_and_fronts(f, cv):
     """Exact 2D rank sweep in O(N log N) time, O(N) space; quadratic fallback."""
     if f.shape[1] != 2 or not len(f):
-        return _quadratic_ranks(f, cv)
+        from .native import native_ranks
+        result = native_ranks(f, cv)
+        return result if result is not None else _quadratic_ranks(f, cv)
     from .fast import ranks_2d
     return ranks_2d(f, cv)
 

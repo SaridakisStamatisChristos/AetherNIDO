@@ -122,7 +122,7 @@ def bayesian_optimize(problem,cfg=BayesianConfig(),*,reference=None,checkpoint=N
         ref=raw*problem.directions
     if mode=="ehvi" and ref is None:
         raise ValueError("EHVI requires a fixed reference")
-    constrained=problem.constraints is not None or problem.joint is not None
+    constrained=problem.constraints is not None or problem.joint is not None or problem.batch is not None
     rng=np.random.default_rng(cfg.seed)
     dim=len(problem.lower)
     width=problem.upper-problem.lower
