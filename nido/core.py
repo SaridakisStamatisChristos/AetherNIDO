@@ -63,7 +63,7 @@ class Config:
     def __post_init__(self):
         if self.population < 4 or self.generations < 0 or self.workers < 1:
             raise ValueError("invalid population, generations or workers")
-        if self.algorithm not in ("nsga2", "de", "random", "nsga3", "moead", "surrogate"):
+        if self.algorithm not in ("nsga2", "nsga2-fast", "de", "random", "nsga3", "moead", "surrogate"):
             raise ValueError("unknown algorithm")
         for p in (self.crossover, self.mutation):
             if p is not None and not 0 <= p <= 1:
@@ -109,8 +109,8 @@ def evaluate(problem, x, workers=1):
             records = list(pool.map(one, x))
     return np.stack([r[0] for r in records]), np.array([r[1] for r in records])
 
-def ranks_and_fronts(f, cv):
-    """Deb constraint dominance, O(N^2 M) time and O(N^2) memory."""
+def _quadratic_ranks(f, cv):
+    """Reference Deb constraint dominance, O(N^2 M) time and O(N^2) memory."""
     n = len(f)
     dom = np.zeros((n, n), dtype=bool)
     for i in range(n):
@@ -131,6 +131,13 @@ def ranks_and_fronts(f, cv):
     if np.any(rank < 0):
         raise RuntimeError("dominance cycle")
     return rank, fronts
+
+def ranks_and_fronts(f, cv):
+    """Exact 2D rank sweep in O(N log N) time, O(N) space; quadratic fallback."""
+    if f.shape[1] != 2 or not len(f):
+        return _quadratic_ranks(f, cv)
+    from .fast import ranks_2d
+    return ranks_2d(f, cv)
 
 def crowding(f, idx):
     """Distances indexed locally within exactly the supplied front."""
@@ -204,6 +211,9 @@ def offspring(x, f, cv, cfg, rng):
     n, dim = x.shape
     if cfg.algorithm == "random":
         return rng.random(x.shape)
+    if cfg.algorithm == "nsga2-fast":
+        from .fast import batched_offspring
+        return batched_offspring(x, f, cv, cfg, rng)
     if cfg.algorithm == "surrogate":
         from .advanced import surrogate_candidates
         return surrogate_candidates(x, f, cv, rng)

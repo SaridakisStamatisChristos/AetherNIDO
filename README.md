@@ -30,6 +30,10 @@ The public simulator adapter accepts a trusted deterministic mapping-returning c
 
 The RC and cantilever examples use closed-form idealized equations in SI units, not validated finite-element, fabrication, or certification workflows. See docs/integration.md for the callback contract.
 
+## Accelerated evolutionary candidate
+
+All two-objective evolutionary algorithms now use an exact Fenwick maximum-rank sweep: identical objectives receive identical ranks, and infeasible groups follow all feasible fronts in increasing violation order. The original quadratic implementation is retained as a differential-test oracle and remains the many-objective fallback. The optional nsga2-fast strategy adds vectorized SBX and mutation, and direct-domination/crowding tournaments with shuffled pairing. It has different RNG consumption and is not assumed to be a quality improvement until benchmarked; nsga2 retains the original mating semantics. Both native variants are included in the unchanged-budget pymoo comparison.
+
 ## Historical Pareto archive
 
 Set Config(archive=True) or pass --archive to retain the exact constraint-nondominated set of distinct evaluated designs, including candidates discarded by population selection. Two-objective filtering uses sorted sweeps; higher-dimensional filtering uses bounded-memory pairwise comparisons. The archive is checkpointed and restored. It is intentionally not size-capped and can grow with the evaluation budget. By default the returned front remains population-only.

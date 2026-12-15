@@ -30,10 +30,10 @@ def main():
         ref=np.column_stack((t,y))
         for seed in range(5):
             p=make(dim)
-            for algorithm in ("native-nsga2","pymoo-nsga2"):
+            for algorithm in ("native-nsga2","native-nsga2-fast","pymoo-nsga2"):
                 start=time.perf_counter()
-                if algorithm=="native-nsga2":
-                    result=optimize(p,Config(n,g,seed))
+                if algorithm.startswith("native-"):
+                    result=optimize(p,Config(n,g,seed,algorithm.removeprefix("native-")))
                     f,count=result.f,result.evaluations
                 else:
                     w=Wrapper(p)
