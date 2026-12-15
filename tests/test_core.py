@@ -36,7 +36,7 @@ def test_dominance_against_reference():
             left -= front
             level += 1
 
-@pytest.mark.parametrize("algorithm",["nsga2","de","random"])
+@pytest.mark.parametrize("algorithm",["nsga2","de","random","nsga3","moead","surrogate"])
 def test_budget_determinism_and_bounds(algorithm):
     p = zdt1(5)
     c = Config(population=21,generations=8,algorithm=algorithm)
@@ -50,7 +50,7 @@ def test_budget_determinism_and_bounds(algorithm):
     ranks,_ = ranks_and_fronts(a.f,a.violation)
     assert not ranks.any()
 
-@pytest.mark.parametrize("algorithm",["nsga2","de","random"])
+@pytest.mark.parametrize("algorithm",["nsga2","de","random","nsga3","moead","surrogate"])
 def test_resume(tmp_path,algorithm):
     p = zdt1(4)
     c = Config(population=20,generations=10,algorithm=algorithm)

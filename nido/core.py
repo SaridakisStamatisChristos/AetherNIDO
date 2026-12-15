@@ -61,7 +61,7 @@ class Config:
     def __post_init__(self):
         if self.population < 4 or self.generations < 0 or self.workers < 1:
             raise ValueError("invalid population, generations or workers")
-        if self.algorithm not in ("nsga2", "de", "random"):
+        if self.algorithm not in ("nsga2", "de", "random", "nsga3", "moead", "surrogate"):
             raise ValueError("unknown algorithm")
         for p in (self.crossover, self.mutation):
             if p is not None and not 0 <= p <= 1:
@@ -197,6 +197,9 @@ def offspring(x, f, cv, cfg, rng):
     n, dim = x.shape
     if cfg.algorithm == "random":
         return rng.random(x.shape)
+    if cfg.algorithm == "surrogate":
+        from .advanced import surrogate_candidates
+        return surrogate_candidates(x, f, cv, rng)
     if cfg.algorithm == "de":
         children = []
         for i in range(n):
@@ -212,6 +215,8 @@ def offspring(x, f, cv, cfg, rng):
         dist[idx] = crowding(f, idx)
     def parent():
         a, b = rng.integers(n, size=2)
+        if cfg.algorithm == "nsga3":
+            return x[a] if cv[a] < cv[b] else x[b] if cv[b] < cv[a] else x[a if rng.random() < .5 else b]
         return x[a] if (rank[a], -dist[a]) < (rank[b], -dist[b]) else x[b]
     children = []
     while len(children) < n:
@@ -276,11 +281,21 @@ def optimize(problem: Problem, cfg: Config = Config(), *, checkpoint=None, resum
         f, cv = assess(x)
         if checkpoint is not None:
             _save(checkpoint, identity, gen, x, f, cv, rng)
+    if cfg.algorithm in ("nsga3", "moead"):
+        from .advanced import reference_directions, nsga3_survival, moead_step
+        directions = reference_directions(problem.n_objectives, cfg.population)
     for gen in range(gen + 1, cfg.generations + 1):
-        y = offspring(x, f, cv, cfg, rng)
-        fy, cy = assess(y)
-        x, f, cv = survival(np.concatenate((x, y)), np.concatenate((f, fy)),
-                            np.concatenate((cv, cy)), cfg.population)
+        if cfg.algorithm == "moead":
+            x, f, cv = moead_step(x, f, cv, directions, cfg, rng, assess)
+        else:
+            y = offspring(x, f, cv, cfg, rng)
+            fy, cy = assess(y)
+            combined = (np.concatenate((x, y)), np.concatenate((f, fy)),
+                        np.concatenate((cv, cy)))
+            if cfg.algorithm == "nsga3":
+                x, f, cv = nsga3_survival(*combined, cfg.population, directions, rng)
+            else:
+                x, f, cv = survival(*combined, cfg.population)
         if checkpoint is not None:
             _save(checkpoint, identity, gen, x, f, cv, rng)
     _, fronts = ranks_and_fronts(f, cv)

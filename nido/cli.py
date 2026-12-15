@@ -6,7 +6,7 @@ from .problems import zdt1, zdt2, dtlz2, shifted_sphere, truss_toy
 def main():
     parser = argparse.ArgumentParser(description="AetherNIDO")
     parser.add_argument("--problem", choices=["zdt1","zdt2","dtlz2","sphere","truss"], default="zdt1")
-    parser.add_argument("--algorithm", choices=["nsga2","de","random"], default="nsga2")
+    parser.add_argument("--algorithm", choices=["nsga2","de","random","nsga3","moead","surrogate"], default="nsga2")
     for name, default in [("dim",8),("population",100),("generations",100),("seed",42),("workers",1)]:
         parser.add_argument("--"+name, type=int, default=default)
     parser.add_argument("--checkpoint")

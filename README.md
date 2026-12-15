@@ -17,6 +17,10 @@ Problem specifies finite strict box bounds, a deterministic objective callback r
 
 Native NSGA-II uses rank/crowding tournaments, bounded SBX and polynomial mutation. DE uses rand/1/bin with shared Pareto environmental selection (not GDE3 or a claim of faithful MOEA/D). Random sampling with the same survival rule is an equal-budget baseline. Exact 2D hypervolume and IGD are available for minimization metrics. Threaded callbacks must be thread-safe; no claim of CPU acceleration for Python-bound work. JSON checkpoints save RNG and population; change the problem revision if callback semantics change. Resume trusts checkpoint data; do not use untrusted checkpoints for scientific claims.
 
+## Advanced algorithms
+
+`nsga3` implements reference-direction niching with ideal/extreme-point normalization and a nadir fallback. `moead` is a constrained generational decomposition variant with Tchebycheff scalarization and neighborhood replacement; its ideal point is recomputed per generation rather than maintained as an unbounded historical state. `surrogate` uses a local Gaussian-process-style RBF regression over the current population with randomized scalarization, lower confidence bounds, and a distance penalty for batch diversity. It is an approximate fixed-kernel surrogate-assisted method, not full hyperparameter-trained Bayesian optimization or EHVI. All methods use the same evaluation accounting and checkpoint contract. Reference directions use a deterministic simplex lattice with a capped enumeration and a deterministic Dirichlet fallback for high dimensions.
+
 ## Evidence
 
     python benchmarks/run.py --seeds 5 > benchmark.json
@@ -25,8 +29,7 @@ This compares equal evaluation budgets on ZDT1/ZDT2 and reports per-seed runtime
 
 ## Roadmap
 
-- Native NSGA-III and MOEA/D, with reference-direction benchmarks.
-- Surrogate-assisted and Bayesian multiobjective optimization.
+- Expanded many-objective benchmarks, baseline comparisons and tuned acquisition policies.
 - Validated domain adapters and multi-fidelity evaluation.
 - Scalable sorting, external-library differential testing, and performance qualification.
 - Persistent external Pareto archive, experiment registry, and richer constraint scaling.

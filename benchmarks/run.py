@@ -18,7 +18,7 @@ def main():
     t = np.linspace(0,1,1001)
     for name, make, y in [("zdt1",zdt1,1-np.sqrt(t)),("zdt2",zdt2,1-t*t)]:
         reference = np.column_stack((t,y))
-        for algorithm in ("random","nsga2","de"):
+        for algorithm in ("random","nsga2","de","nsga3","moead","surrogate"):
             for seed in range(args.seeds):
                 start = time.perf_counter()
                 r = optimize(make(args.dim),Config(args.population,args.generations,seed,algorithm))
