@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+runs/
+
+_rank.so
+_rank.dll
+_rank.dylib
+*.obj
+*.lib
+*.exp
+upstream/

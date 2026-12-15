@@ -1,0 +1,220 @@
+name: NIDO qualification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e '.[test]'
+      - run: python -m pytest -q
+      - run: nido --problem zdt1 --population 20 --generations 5
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e .
+      - run: python benchmarks/run.py --seeds 5 > benchmark.json
+      - run: python benchmarks/summarize.py benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: equal-budget-benchmark
+          path: benchmark.json
+
+  external-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[compare]'
+      - run: python benchmarks/external.py > external.json
+      - run: python benchmarks/summarize.py external.json
+      - run: python benchmarks/regression_gate.py external.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-baseline
+          path: external.json
+
+  bayesian-low-budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e .
+      - run: python benchmarks/bayesian.py > bayesian.json
+      - run: python benchmarks/summarize.py bayesian.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bayesian-low-budget
+          path: bayesian.json
+
+  expanded-qualification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .
+      - run: python benchmarks/expanded.py > expanded.json
+      - run: python benchmarks/summarize.py expanded.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-qualification
+          path: expanded.json
+
+  native-kernels:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[test]'
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - run: python scripts/build_native.py
+      - run: python -m pytest -q tests/test_native_science.py
+        env:
+          NIDO_REQUIRE_NATIVE: "1"
+      - run: python benchmarks/native_rank.py > native-rank.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-rank-${{ matrix.os }}
+          path: native-rank.json
+
+  ecosystem:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: AetherPhysics
+            ref: 3ac14cc5b1dd94069decc11cd09e8453ea64258e
+          - repo: AetherCircuit
+            ref: 5203515270c3a420449eaec01aa2794af9bcaf9d
+          - repo: AetherOptics
+            ref: a22030bf51ca1b796a62bd046aee7dfad9af64b8
+          - repo: AetherMaterials
+            ref: 923e30f8fdee2adc2e9a9a0c63c12d5412263baf
+          - repo: AetherFluid
+            ref: 6b664bbeb8853bd7731c6e102abdfa12f8a7ee73
+          - repo: AetherControl
+            ref: 0c4dad1f0321dc66ca180eb4b1be0f4ad12cf086
+          - repo: AetherGrid
+            ref: 1792baf051a4b89ab89f2f258d396238a88dde3c
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: SaridakisStamatisChristos/${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: upstream
+      - run: python -m pip install -e '.[test]' ./upstream
+      - run: python -m pytest -q tests/test_ecosystem.py -k ${{ matrix.repo }}
+        env:
+          NIDO_REQUIRE_ECOSYSTEM: "1"
+
+  broad-qualification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[advanced,test]'
+      - run: python -m pytest -q tests/test_external.py
+        env:
+          NIDO_REQUIRE_EXTERNAL: "1"
+      - run: python benchmarks/broad.py > broad.json
+      - run: python benchmarks/broad_summary.py broad.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: broad-qualification
+          path: broad.json
+  botorch-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -e '.[botorch]'
+      - run: python benchmarks/botorch_compare.py > botorch.json
+      - run: python benchmarks/summarize.py botorch.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: botorch-baseline
+          path: botorch.json
+  distribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build==1.2.2.post1 twine==6.1.0
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - run: python -m pip install dist/*.whl
+      - run: nido --problem zdt1 --algorithm nsga2-fast --population 8 --generations 2
+      - run: nido-workstation --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution
+          path: dist/
+
+  bbob-qualification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[bbob]'
+      - run: python benchmarks/bbob.py > bbob.json
+      - run: python benchmarks/broad_summary.py bbob.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bbob-qualification
+          path: bbob.json
+
+  workstation-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[test]' playwright==1.52.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q tests/browser_workstation.py

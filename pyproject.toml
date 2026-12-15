@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aethernido"
+version = "1.0.0rc1"
+description = "Reproducible scientific inverse design"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+compare = ["pymoo==0.6.1.5", "numpy==1.26.4", "scipy==1.13.1"]
+advanced = ["pymoo==0.6.1.5", "deap==1.4.3", "pygmo==2.19.8", "numpy==1.26.4", "scipy==1.13.1"]
+bbob = ["ioh==0.3.22", "numpy==2.2.6"]
+botorch = ["botorch==0.13.0", "numpy==1.26.4", "scipy==1.13.1"]
+
+[project.scripts]
+nido = "nido.cli:main"
+nido-workstation = "nido.workstation:main"
+
+[tool.setuptools.packages.find]
+include = ["nido*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
