@@ -1,0 +1,34 @@
+# AetherNIDO
+
+Neutral Inverse Design Orchestrator — native, offline, continuous multiobjective inverse design.
+
+The recovered historical prototype is preserved in archive/. The modern implementation is independent of it and does not use pickle, an LLM, or a cloud service.
+
+## Quick start
+
+    python -m pip install -e '.[test]'
+    python -m pytest
+    nido --problem zdt1 --algorithm nsga2 --generations 100 --checkpoint runs/state.json
+    nido --problem zdt1 --algorithm nsga2 --generations 200 --checkpoint runs/state.json --resume
+
+## Contract
+
+Problem specifies finite strict box bounds, a deterministic objective callback returning a finite vector, optional constraint residuals (g <= 0), and objective directions (+1 minimize, -1 maximize). Constraint dominance prefers feasible candidates, then smaller summed positive violation; feasible candidates use Pareto dominance. All operators work in normalized coordinates. Results return original coordinates and objective directions, including violation values if the problem is infeasible.
+
+Native NSGA-II uses rank/crowding tournaments, bounded SBX and polynomial mutation. DE uses rand/1/bin with shared Pareto environmental selection (not GDE3 or a claim of faithful MOEA/D). Random sampling with the same survival rule is an equal-budget baseline. Exact 2D hypervolume and IGD are available for minimization metrics. Threaded callbacks must be thread-safe; no claim of CPU acceleration for Python-bound work. JSON checkpoints save RNG and population; change the problem revision if callback semantics change. Resume trusts checkpoint data; do not use untrusted checkpoints for scientific claims.
+
+## Evidence
+
+    python benchmarks/run.py --seeds 5 > benchmark.json
+
+This compares equal evaluation budgets on ZDT1/ZDT2 and reports per-seed runtime, HV and IGD. No claim of superiority or global optimality. DTLZ2, shifted Rastrigin/sphere, and a toy truss model are included. The engineering example is not validated for real-world structural design.
+
+## Roadmap
+
+- Native NSGA-III and MOEA/D, with reference-direction benchmarks.
+- Surrogate-assisted and Bayesian multiobjective optimization.
+- Validated domain adapters and multi-fidelity evaluation.
+- Scalable sorting, external-library differential testing, and performance qualification.
+- Persistent external Pareto archive, experiment registry, and richer constraint scaling.
+
+Version 0.1 is a research foundation, not a qualified industrial product.
