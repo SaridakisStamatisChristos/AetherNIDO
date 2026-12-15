@@ -41,14 +41,14 @@ Set Config(archive=True) or pass --archive to retain the exact constraint-nondom
     r = bayesian_optimize(zdt1(4), BayesianConfig(budget=40, initial=12),
                           reference=[1.1, 10.1])
 
-Native independent Gaussian processes fit RBF length scales and noise levels by finite-grid marginal likelihood maximization. Exact two-objective expected hypervolume improvement (EHVI) scores a finite candidate pool. It is sequential, unconstrained, and supports mixed objective directions via transformation. The reference point is in original objective directions and must be fixed in advance. This is not joint qEHVI, constrained Bayesian optimization, or a many-objective Bayesian solver. GP training uses at most the configured number of distinct evaluated designs, while the acquisition front uses all observations. Bayesian runs are not checkpointed yet.
+Native independent Gaussian processes fit RBF length scales and noise levels by finite-grid marginal likelihood maximization. Exact two-objective expected hypervolume improvement (EHVI) scores a finite candidate pool. It is sequential, unconstrained, and supports mixed objective directions via transformation. The reference point is in original objective directions and must be fixed in advance. This is not joint qEHVI, constrained Bayesian optimization, or a many-objective Bayesian solver. GP training uses at most the configured number of distinct evaluated designs, while the acquisition front uses all observations. Bayesian runs are not checkpointed yet. Run python benchmarks/bayesian.py for the matched-budget Bayesian versus evolutionary and random comparison; every method returns the historical nondominated front.
 
 ## External baseline
 
     python -m pip install -e '.[compare]'
     python benchmarks/external.py > external.json
 
-A pinned pymoo NSGA-II baseline runs against native NSGA-II on identical ZDT1/ZDT2 objectives, equal population and exact counted evaluation budgets, identical seed values (not identical RNG streams), and final feasible population fronts. The external baseline uses its own implementation and configured operator settings. Results are descriptive, not a superiority gate.
+A pinned pymoo 0.6.1.5 baseline (NumPy 1.26.4 and SciPy 1.13.1 in the comparison environment only, to avoid the removed NumPy row_stack API) runs against native NSGA-II on identical ZDT1/ZDT2 objectives, equal population and exact counted evaluation budgets, identical seed values (not identical RNG streams), and final feasible population fronts. The external baseline uses its own implementation and configured operator settings. Results are descriptive, not a superiority gate.
 
 ## Evidence
 
