@@ -1,38 +1,69 @@
 name: Publish qualified release
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["NIDO qualification"]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: nido-release-publication
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_commit.message, 'Publish AetherNIDO v'))
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
     steps:
       - name: Require exact green main SHA
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id || '' }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" > runs.json
+          [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET_SHA&event=push&per_page=20" > runs.json
           python - <<'PY'
-          import json,os
+          import json,os,subprocess
+          sha=os.environ["TARGET_SHA"]
           runs=json.load(open("runs.json"))["workflow_runs"]
-          exact=[r for r in runs if r["head_sha"]==os.environ["GITHUB_SHA"] and r["head_branch"]=="main"]
+          exact=[r for r in runs if r["head_sha"]==sha and r["head_branch"]=="main"]
           if not exact or exact[0]["status"]!="completed" or exact[0]["conclusion"]!="success":
               raise SystemExit("Exact main commit is not fully qualified")
-          print("Exact SHA qualified:",exact[0]["id"])
+          run=exact[0]["id"]
+          source=os.environ["SOURCE_RUN"]
+          if source and str(run)!=source:
+              raise SystemExit("Publication event is not the latest qualification run")
+          jobs=json.loads(subprocess.check_output(["gh","api",
+              f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run}/jobs?per_page=100"]))
+          if jobs["total_count"]!=23 or any(j["status"]!="completed" or j["conclusion"]!="success" for j in jobs["jobs"]):
+              raise SystemExit("Expected all 23 qualification jobs to pass")
+          print("Exact SHA qualified:",sha,"run:",run)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              out.write("sha="+sha+"\n")
           PY
   publish:
     needs: verify
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -42,11 +73,24 @@ jobs:
       - name: Publish SHA-pinned release
         env:
           GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ needs.verify.outputs.sha }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET_SHA"
           version="$(python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
           tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$TARGET_SHA"
+            echo "Release already published at exact SHA: $tag"
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "Tag exists without release; refusing to overwrite"
+            exit 1
+          fi
           args=()
           if [[ "$version" == *rc* || "$version" == *dev* ]]; then args+=(--prerelease); fi
           sha256sum dist/* > SHA256SUMS
-          gh release create "$tag" dist/* SHA256SUMS --target "$GITHUB_SHA" --title "AetherNIDO $version" --generate-notes "${args[@]}"
+          gh release create "$tag" dist/* SHA256SUMS --target "$TARGET_SHA" --title "AetherNIDO $version" --generate-notes "${args[@]}"
+          gh release view "$tag" --json tagName,isPrerelease,url,assets

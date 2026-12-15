@@ -97,4 +97,4 @@ Version 1.0rc1 is a release candidate, not an industrial certification. Promotio
 
 ## License and release
 
-Apache-2.0. The optional third-party packages are installed separately and retain their own licenses. The release workflow is manually dispatched on main after the exact commit has passed qualification; it publishes built wheel and source distribution as a version-matched GitHub release. The current version is a prerelease.
+Apache-2.0. The optional third-party packages are installed separately and retain their own licenses. The release workflow can be manually dispatched on main or automatically triggered after successful qualification of an explicit main commit whose subject begins with 'Publish AetherNIDO v'. Both routes require the exact current main SHA and all 23 qualification jobs to pass; they publish a wheel, source distribution and SHA-256 checksums as a version-matched GitHub release. The current version is a prerelease.
